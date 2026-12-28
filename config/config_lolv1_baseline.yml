@@ -1,0 +1,38 @@
+# LOL-v1 baseline reconstruction.  [v1] = arXiv 2408.09650v1, [v2] = WACV 2026 version,
+# [code] = this repository, [ours] = not specified by any of them.
+data:
+  root: "/content/drive/MyDrive/ExpoMamba_Project/datasets/LOL-v1"
+  split_file: "/content/drive/MyDrive/ExpoMamba_Project/splits/lol_v1_seed3407.json"
+  expected_train: 436                     # fixed split, checked at start-up
+  expected_val: 49
+  num_workers: 2                          # [ours]
+  patch_batch_map: {128: 8, 256: 6, 324: 4}   # [v1][v2]
+
+output_dir: "/content/drive/MyDrive/ExpoMamba_Project/experiments"
+run_name: "lolv1_baseline_seed3407"
+
+model:                                    # [code]
+  n_channels: 3
+  bilinear: true
+  base_channels: 48
+  deep_supervision: true
+
+training:
+  seed: 3407
+  epochs: 300          # [ours] reconstruction choice; [v2]'s 300 is for retrained baselines, not ExpoMamba
+  val_every: 1
+  optimizer:           # [v1][v2] RMSProp
+    lr: 1.0e-4
+    weight_decay: 1.0e-7
+    momentum: 0.9
+  scheduler:
+    warmup_epochs: 15          # [v1][v2]
+    warmup_start_lr: 1.0e-6    # [ours] reconstruction choice; the code default 0.0 gives NO update in epoch 0
+    eta_min: 0.0               # [code] default
+
+loss:                  # [v1] Eq. 7. [v2] drops the regularizer and gives no weight values
+  l1: 1.0
+  vgg: 1.0             # VGG16 layer 8 (relu2_2), [code]
+  ssim: 1.0
+  lpips: 1.0
+  overexposed_lambda: 0.8      # [code] the paper gives no value
